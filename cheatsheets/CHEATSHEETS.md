@@ -123,7 +123,7 @@ df['Embarked'] = pd.Categorical(df['Embarked'])
 # Обучение моделей и оценка
 
 ```
-Библиотеки, необходимые для обучения модели
+# Библиотеки, необходимые для обучения модели
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression, Ridge
@@ -152,7 +152,7 @@ RandomForestRegressor(n_estimators=200, random_state=15).fit(X_train, y_train_lo
 # Сохранение и загрузка модели
 
 ```
-Библиотека для загрузки и выгрузки обученных моделей
+# Библиотека для загрузки и выгрузки обученных моделей
 import pickle 
 
 # Сохранение 
@@ -199,4 +199,34 @@ shape = pd.DataFrame({'skew': df[num_cols].skew(), 'kurtosis': df[num_cols].kurt
 print(shape.round(2))
 ```
 
+#
 
+```
+# Библиотеки для кластеризации
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import silhouette_score, adjusted_rand_score
+from yellowbrick.cluster import KElbowVisualizer
+
+#  Масштабирование
+X_scaled = StandardScaler().fit_transform(X)
+
+#  Метод локтя (Позволяет посмотреть оптимальное кол-во кластеров для Kmeans++)
+model = KMeans(init='k-means++', random_state=42)
+visualizer = KElbowVisualizer(model, k=(1, 10), timings=False)
+visualizer.fit(X_scaled)
+visualizer.show()
+
+#  K-Means с выбранным k 
+kmeans = KMeans(n_clusters=3, init='k-means++', random_state=42, n_init=10)
+labels_kmeans = kmeans.fit_predict(X_scaled)
+
+# DBSCAN 
+dbscan = DBSCAN(eps=0.5, min_samples=5)
+labels_dbscan = dbscan.fit_predict(X_scaled)
+
+# Оценка (если есть истинные метки) 
+print(f"KMeans ARI: {adjusted_rand_score(y, labels_kmeans):.3f}")
+print(f"KMeans Silhouette: {silhouette_score(X_scaled, labels_kmeans):.3f}")
+
+```

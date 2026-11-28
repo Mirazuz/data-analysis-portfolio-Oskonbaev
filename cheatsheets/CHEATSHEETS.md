@@ -9,8 +9,10 @@ url = f'https://drive.google.com/uc?id={file_id}'
 df = pd.read_csv(url)
 
 * Первый и последний взгляд на данные
+```
 df.head()          # первые 5 строк
 df.tail()          # последние 5 строк
+```
 
 * Структура и типы
 df.shape           # (строки, колонки)

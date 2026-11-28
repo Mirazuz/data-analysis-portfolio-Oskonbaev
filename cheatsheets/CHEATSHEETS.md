@@ -1,4 +1,4 @@
-# Задача 1. Загрузка и первичный осмотр данных
+# Загрузка и первичный осмотр данных
 
 import pandas as pd
 import numpy as np
@@ -27,7 +27,7 @@ df.describe(include=['object']).T  # статистики категориаль
 df.isna().sum()    # сколько NaN в каждой колонке
 df.duplicated().sum()  # количество полных дубликатов строк
 ```
-# Задача 2. Визуализация
+# Визуализация
 ```
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -81,4 +81,122 @@ sns.boxplot(x='Category', y='Value', data=df)
 plt.title('Распределение Value по категориям')
 plt.show()
 ```
+# Обработка пропусков и выбросов
+```
+# Заполнение пропусков 
+df['Age'] = df['Age'].fillna(df['Age'].median()).astype('int64')  # числовые — медианой
+df['Cabin'] = df['Cabin'].fillna('Unknown')                        # категориальные — строкой
+df['Embarked'] = df['Embarked'].fillna(df['Embarked'].mode()[0])   # категориальные — модой
+
+#  Проверка результата 
+df.isna().sum()  # всё должно быть 0
+
+# Обработка выбросов (нулевые/невозможные значения) 
+df['chol'] = df['chol'].replace(0, df.loc[df['chol'] > 0, 'chol'].median())
+
+#  Ограничение выбросов 99-м перцентилем 
+for col in ['ALP', 'BIL', 'CREA', 'GGT']:
+    upper = df[col].quantile(0.99)
+    df[col] = np.where(df[col] > upper, upper, df[col])
+```
+
+# Feature Engineering и кодирование категорий
+
+```
+# Извлечение чисел из строк 
+df['Horsepower'] = pd.to_numeric(df['Horsepower'].str.replace(r'[,+]', '', regex=True), errors='coerce')
+
+#  Извлечение признаков из строки 
+df['is_Electric'] = df['Engine Size (L)'].str.contains('Electric', na=False).astype('int64')
+df['Engine_Size'] = df['Engine Size (L)'].str.extract(r'(\d+\.?\d*)', expand=False).astype('float64')
+
+#  One-Hot Encoding для категорий 
+X = pd.get_dummies(X, columns=['Car_Make'], drop_first=True, dtype=int)
+
+#  Label Encoding (если только 2 категории) 
+df['Sex'] = df['Sex'].map({'male': 0, 'female': 1})
+
+#  Приведение типов для экономии памяти 
+df['Sex'] = pd.Categorical(df['Sex'])
+df['Embarked'] = pd.Categorical(df['Embarked'])
+```
+# Обучение моделей и оценка
+
+```
+Библиотеки, необходимые для обучения модели
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import r2_score, mean_absolute_error, mean_squared_error
+
+# Train/Test Split Разделение данных на тестовую и тренировочную выборку, test_size - 0.2 20% для тестовой выборки 80 % тренировочной; данные X, y; random_state для воспроизводимости эксперимента
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=15)
+
+#  Масштабирование (для линейных моделей!) Для ансамбль моделей по типу Random Forest можно не применять
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled  = scaler.transform(X_test)
+
+# Логарифмирование таргета (если сильная асимметрия) 
+y_train_log = np.log1p(y_train)
+y_test_log  = np.log1p(y_test)
+
+#  Модели 
+LinearRegression().fit(X_train_scaled, y_train_log)
+Ridge(alpha=1.0).fit(X_train_scaled, y_train_log)
+RandomForestRegressor(n_estimators=200, random_state=15).fit(X_train, y_train_log)
+
+```
+
+# Сохранение и загрузка модели
+
+```
+Библиотека для загрузки и выгрузки обученных моделей
+import pickle 
+
+# Сохранение 
+with open('best_model.pkl', 'wb') as f:
+    pickle.dump(model, f)
+with open('scaler.pkl', 'wb') as f:
+    pickle.dump(scaler, f)
+with open('feature_names.pkl', 'wb') as f:
+    pickle.dump(X_train.columns.tolist(), f)
+
+#  Скачать на локальный компьютер 
+from google.colab import files
+files.download('best_model.pkl')
+
+# Загрузка в другом ноутбуке 
+with open('best_model.pkl', 'rb') as f:
+    model = pickle.load(f)
+with open('scaler.pkl', 'rb') as f:
+    scaler = pickle.load(f)
+
+#  Использование 
+X_new = pd.read_csv('new_data.csv')
+X_new = X_new[feature_names]           # тот же порядок колонок!
+X_new_scaled = scaler.transform(X_new) # если модель линейная
+y_pred = np.expm1(model.predict(X_new_scaled))
+```
+
+# Статистический анализ (меры центра, разброса, асимметрия)
+
+```
+# Меры центра 
+df.groupby('Sex')['Age'].mean().round()     # среднее по группам
+df['Pressure'].median()                      # медиана
+df['HeartRate'].mode()[0]                    # мода
+
+#  Меры разброса 
+df['Age'].std()                              # стандартное отклонение
+df['HeartRate'].var()                        # дисперсия
+IQR = df['Pressure'].quantile(0.75) - df['Pressure'].quantile(0.25)  # межквартильный размах
+
+# Асимметрия и эксцесс 
+num_cols = ['age', 'trestbps', 'chol', 'thalch', 'oldpeak']
+shape = pd.DataFrame({'skew': df[num_cols].skew(), 'kurtosis': df[num_cols].kurtosis()})
+print(shape.round(2))
+```
+
 

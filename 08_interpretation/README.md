@@ -1,4 +1,4 @@
-# 🏎️ Sports Car Prices: Model Interpretation
+# Sports Car Prices: Model Interpretation
 
 Проект посвящён интерпретации модели машинного обучения, предсказывающей цену спортивного автомобиля по его техническим характеристикам и бренду. Использованы три метода объяснения: **SHAP**, **Permutation Importance** и **Partial Dependence Plot (PDP)**.
 

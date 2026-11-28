@@ -1,8 +1,8 @@
 # Загрузка и первичный осмотр данных
-
+```
 import pandas as pd
 import numpy as np
-
+```
 * Загрузка из Google Drive
 ```
 file_id = 'ID_ФАЙЛА'
